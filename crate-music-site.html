@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crate — tu estante de música</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;0,9..144,900;1,9..144,500;1,9..144,700&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+
+  :root{
+    --bg:#F2F0E9;
+    --surface:#FFFFFF;
+    --surface-sunk:#E8E5DC;
+    --ink:#17161B;
+    --ink-soft:#615E54;
+    --ink-faint:#9B978B;
+    --accent:#B8860F;
+    --accent-ink:#5C4308;
+    --accent2:#3C6E71;
+    --accent2-ink:#1F3839;
+    --line:rgba(23,22,27,0.12);
+    --line-strong:rgba(23,22,27,0.22);
+    --shadow: 0 1px 2px rgba(23,22,27,0.06);
+    --groove-track: rgba(23,22,27,0.14);
+    color-scheme: light;
+  }
+
+  html[data-theme="dark"]{
+    --bg:#0B0B0D;
+    --surface:#18171C;
+    --surface-sunk:#111013;
+    --ink:#F2F0E7;
+    --ink-soft:#A9A59B;
+    --ink-faint:#6B6862;
+    --accent:#E8B93A;
+    --accent-ink:#3A2C05;
+    --accent2:#6FB4B8;
+    --accent2-ink:#0B2223;
+    --line:rgba(242,240,231,0.12);
+    --line-strong:rgba(242,240,231,0.22);
+    --shadow: 0 1px 2px rgba(0,0,0,0.4);
+    --groove-track: rgba(242,240,231,0.14);
+    color-scheme: dark;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'Manrope',sans-serif;
+    -webkit-font-smoothing:antialiased;
+    transition:background .5s ease, color .5s ease;
+    padding-bottom:96px;
+  }
+
+  a{color:inherit;}
+
+  .eyebrow{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--ink-faint);
+    margin:0 0 10px;
+  }
+
+  /* ---------- Topbar ---------- */
+  .topbar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:16px;
+    padding:22px clamp(18px,4vw,48px);
+    border-bottom:1px solid var(--line);
+  }
+  .brand{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    font-family:'Fraunces',serif;
+    font-weight:700;
+    font-size:22px;
+    letter-spacing:.01em;
+  }
+  .brand-mark{
+    width:26px;height:26px;border-radius:50%;
+    background:
+      radial-gradient(circle at center, var(--bg) 0 3px, transparent 3.5px),
+      repeating-radial-gradient(circle at center, var(--ink) 0 1px, transparent 1px 4px);
+    flex:none;
+  }
+  .clock-widget{
+    display:none;
+    text-align:center;
+    font-family:'JetBrains Mono',monospace;
+    color:var(--ink-soft);
+    line-height:1.35;
+  }
+  .clock-widget #clock{
+    font-size:20px;
+    font-weight:600;
+    color:var(--ink);
+    display:block;
+  }
+  .clock-widget #dateline{font-size:12px;}
+
+  .side-toggle{
+    position:relative;
+    width:64px;height:64px;
+    border:none;
+    background:none;
+    cursor:pointer;
+    perspective:800px;
+    flex:none;
+  }
+  .disc{
+    position:relative;
+    width:100%;height:100%;
+    transform-style:preserve-3d;
+    transition:transform .6s cubic-bezier(.4,.1,.2,1);
+  }
+  .side-toggle[aria-pressed="true"] .disc{transform:rotateY(180deg);}
+  .disc-face{
+    position:absolute;inset:0;
+    border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    backface-visibility:hidden;
+    font-family:'JetBrains Mono',monospace;
+    font-weight:600;
+    font-size:13px;
+    letter-spacing:.05em;
+    border:1px solid var(--line-strong);
+  }
+  .face-a{
+    background:
+      radial-gradient(circle at center, var(--surface) 0 8px, transparent 8.5px),
+      repeating-radial-gradient(circle at center, var(--ink) 0 1.2px, var(--surface-sunk) 1.2px 5px);
+    color:var(--ink);
+  }
+  .face-b{
+    transform:rotateY(180deg);
+    background:
+      radial-gradient(circle at center, var(--accent) 0 8px, transparent 8.5px),
+      repeating-radial-gradient(circle at center, var(--accent-ink) 0 1.2px, var(--accent) 1.2px 5px);
+    color:var(--accent-ink);
+  }
+  .side-toggle::after{
+    content:attr(data-label);
+    position:absolute;
+    bottom:-20px;left:50%;
+    transform:translateX(-50%);
+    font-family:'JetBrains Mono',monospace;
+    font-size:10px;
+    letter-spacing:.1em;
+    color:var(--ink-faint);
+    white-space:nowrap;
+  }
+
+  /* ---------- Hero / shelf ---------- */
+  .shelf-section{
+    padding:40px clamp(18px,4vw,48px) 8px;
+  }
+  .shelf-section h1.headline{
+    font-family:'Fraunces',serif;
+    font-weight:600;
+    font-style:italic;
+    font-size:clamp(26px,3.4vw,38px);
+    margin:0 0 28px;
+    max-width:640px;
+    line-height:1.2;
+    color:var(--ink);
+  }
+  .shelf-section h1.headline em{
+    color:var(--accent);
+    font-style:italic;
+  }
+  .shelf{
+    display:flex;
+    gap:16px;
+    overflow-x:auto;
+    padding:8px 4px 22px;
+    scroll-snap-type:x proximity;
+  }
+  .shelf::-webkit-scrollbar{height:6px;}
+  .shelf::-webkit-scrollbar-thumb{background:var(--line-strong);border-radius:4px;}
+
+  .sleeve{
+    flex:none;
+    width:132px;
+    height:132px;
+    border-radius:6px;
+    border:none;
+    padding:0;
+    cursor:pointer;
+    position:relative;
+    scroll-snap-align:start;
+    transform:translateY(0) scale(1);
+    transition:transform .3s ease, box-shadow .3s ease, filter .3s ease;
+    box-shadow:var(--shadow);
+    overflow:hidden;
+  }
+  .sleeve img.art{width:100%;height:100%;display:block;object-fit:cover;}
+  .sleeve.selected{
+    transform:translateY(-10px) scale(1.06);
+    box-shadow:0 14px 26px rgba(0,0,0,0.22);
+    z-index:2;
+  }
+  .sleeve:not(.selected):hover{transform:translateY(-4px);filter:brightness(1.04);}
+  .sleeve:focus-visible{outline:2px solid var(--accent2);outline-offset:3px;}
+
+  .now-caption{
+    display:flex;
+    align-items:baseline;
+    gap:14px;
+    flex-wrap:wrap;
+    border-top:1px solid var(--line);
+    padding-top:18px;
+  }
+  .now-caption h2{
+    font-family:'Fraunces',serif;
+    font-weight:700;
+    font-size:clamp(20px,2.6vw,28px);
+    margin:0;
+    letter-spacing:.01em;
+  }
+  .now-caption p{
+    margin:0;
+    color:var(--ink-soft);
+    font-size:14px;
+  }
+  .now-caption .track-count{
+    margin-left:auto;
+    font-family:'JetBrains Mono',monospace;
+    font-size:12px;
+    color:var(--ink-faint);
+  }
+
+  /* ---------- Crates ---------- */
+  .crates-section{
+    padding:44px clamp(18px,4vw,48px) 8px;
+  }
+  .crates-grid{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:14px;
+  }
+  .crate-card{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:16px;
+    display:flex;
+    flex-direction:column;
+    gap:22px;
+    cursor:pointer;
+    transition:border-color .25s ease, transform .25s ease;
+  }
+  .crate-card:hover{border-color:var(--line-strong);transform:translateY(-2px);}
+  .crate-stack{
+    display:flex;
+    align-items:flex-end;
+    height:34px;
+  }
+  .crate-stack span{
+    display:block;
+    width:26px;height:26px;
+    border-radius:4px;
+    margin-left:-10px;
+    border:2px solid var(--surface);
+  }
+  .crate-stack span:first-child{margin-left:0;}
+  .crate-card h3{
+    font-family:'Fraunces',serif;
+    font-size:16px;
+    font-weight:600;
+    margin:0;
+  }
+  .crate-card p{
+    margin:2px 0 0;
+    font-size:12.5px;
+    color:var(--ink-soft);
+    font-family:'JetBrains Mono',monospace;
+  }
+
+  /* ---------- Player dock ---------- */
+  .player-dock{
+    position:fixed;
+    left:0;right:0;bottom:0;
+    z-index:20;
+    background:var(--surface);
+    border-top:1px solid var(--line);
+    display:flex;
+    align-items:center;
+    gap:16px;
+    padding:12px clamp(14px,4vw,40px);
+    backdrop-filter:blur(6px);
+  }
+  .dock-sleeve{
+    width:44px;height:44px;
+    border-radius:5px;
+    flex:none;
+    overflow:hidden;
+  }
+  .dock-sleeve img{width:100%;height:100%;object-fit:cover;display:block;}
+  .dock-info{
+    display:flex;flex-direction:column;
+    min-width:0;
+    flex:0 0 auto;
+    width:150px;
+  }
+  .dock-info strong{
+    font-size:13.5px;
+    font-weight:600;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .dock-info span{
+    font-size:12px;
+    color:var(--ink-soft);
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .play-btn{
+    flex:none;
+    width:38px;height:38px;
+    border-radius:50%;
+    border:1px solid var(--line-strong);
+    background:var(--ink);
+    color:var(--bg);
+    font-size:13px;
+    cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+    transition:transform .15s ease;
+  }
+  .play-btn:active{transform:scale(0.92);}
+  .groove-bar{
+    flex:1;
+    height:14px;
+    display:flex;
+    align-items:center;
+    cursor:pointer;
+    min-width:60px;
+  }
+  .groove-track{
+    position:relative;
+    width:100%;height:3px;
+    background:var(--groove-track);
+    border-radius:2px;
+    overflow:hidden;
+  }
+  .groove-fill{
+    position:absolute;left:0;top:0;bottom:0;
+    width:0%;
+    background:var(--accent);
+    border-radius:2px;
+  }
+  .time-label{
+    flex:none;
+    font-family:'JetBrains Mono',monospace;
+    font-size:11.5px;
+    color:var(--ink-soft);
+    width:96px;
+    text-align:right;
+  }
+
+  footer{
+    text-align:center;
+    padding:30px 20px 8px;
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;
+    color:var(--ink-faint);
+    letter-spacing:.05em;
+  }
+
+  /* ---------- Responsive ---------- */
+  @media (min-width:720px){
+    .clock-widget{display:block;}
+  }
+
+  @media (max-width:860px){
+    .crates-grid{grid-template-columns:repeat(2,1fr);}
+  }
+
+  @media (max-width:560px){
+    .topbar{padding:16px 16px;}
+    .brand{font-size:18px;}
+    .side-toggle{width:52px;height:52px;}
+    .shelf-section{padding:26px 16px 6px;}
+    .crates-section{padding:30px 16px 6px;}
+    .sleeve{width:104px;height:104px;}
+    .now-caption .track-count{margin-left:0;width:100%;order:3;}
+    .dock-info{width:96px;}
+    .time-label{width:74px;font-size:10.5px;}
+    .player-dock{padding:10px 12px;gap:10px;}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{transition:none !important; animation:none !important;}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand"><span class="brand-mark" aria-hidden="true"></span>Crate</div>
+  <div class="clock-widget">
+    <span id="clock">--:--</span>
+    <span id="dateline">cargando fecha</span>
+  </div>
+  <button class="side-toggle" id="sideToggle" aria-pressed="false" data-label="Side A" aria-label="Cambiar a Side B (modo oscuro)">
+    <span class="disc">
+      <span class="disc-face face-a">A</span>
+      <span class="disc-face face-b">B</span>
+    </span>
+  </button>
+</header>
+
+<main>
+  <section class="shelf-section">
+    <p class="eyebrow">Tu estante</p>
+    <h1 class="headline">Cada disco cuenta algo. <em>Elige uno para escucharlo.</em></h1>
+
+    <div class="shelf" id="shelf" role="listbox" aria-label="Discos en tu estante"></div>
+
+    <div class="now-caption">
+      <h2 id="capTitle">—</h2>
+      <p id="capMeta">—</p>
+      <span class="track-count" id="capTracks">—</span>
+    </div>
+  </section>
+
+  <section class="crates-section">
+    <p class="eyebrow">Tus crates</p>
+    <div class="crates-grid" id="cratesGrid"></div>
+  </section>
+</main>
+
+<div class="player-dock">
+  <div class="dock-sleeve" id="dockSleeve"><img id="dockImg" alt=""></div>
+  <div class="dock-info">
+    <strong id="dockTitle">—</strong>
+    <span id="dockArtist">—</span>
+  </div>
+  <button class="play-btn" id="playBtn" aria-label="Reproducir">&#9658;</button>
+  <div class="groove-bar" id="grooveBar">
+    <div class="groove-track"><div class="groove-fill" id="grooveFill"></div></div>
+  </div>
+  <span class="time-label" id="timeLabel">0:00 / 0:00</span>
+</div>
+
+<footer>crate — un estante para tu música · side a / side b</footer>
+
+<script>
+(function(){
+
+  function sleeveSVG(bg, fg, pattern, title, artist){
+    var esc = function(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;');};
+    var body = '';
+    if(pattern === 'stripes'){
+      body += '<rect width="132" height="132" fill="'+bg+'"/>';
+      for(var i=-2;i<10;i++){
+        body += '<rect x="'+(i*18)+'" y="0" width="9" height="132" fill="'+fg+'" opacity="0.5" transform="skewX(-18)"/>';
+      }
+    } else if(pattern === 'sun'){
+      body += '<rect width="132" height="132" fill="'+bg+'"/>';
+      body += '<circle cx="66" cy="60" r="34" fill="'+fg+'" opacity="0.85"/>';
+      body += '<circle cx="66" cy="60" r="20" fill="'+bg+'" opacity="0.5"/>';
+    } else if(pattern === 'peak'){
+      body += '<rect width="132" height="132" fill="'+bg+'"/>';
+      body += '<polygon points="0,132 30,55 55,95 78,40 132,132" fill="'+fg+'" opacity="0.8"/>';
+      body += '<circle cx="100" cy="30" r="12" fill="'+fg+'" opacity="0.9"/>';
+    } else if(pattern === 'grid'){
+      body += '<rect width="132" height="132" fill="'+bg+'"/>';
+      for(var g=1;g<6;g++){
+        body += '<line x1="0" y1="'+(g*22)+'" x2="132" y2="'+(g*22)+'" stroke="'+fg+'" stroke-width="1" opacity="0.4"/>';
+        body += '<line x1="'+(g*22)+'" y1="0" x2="'+(g*22)+'" y2="132" stroke="'+fg+'" stroke-width="1" opacity="0.4"/>';
+      }
+    } else if(pattern === 'bolt'){
+      body += '<rect width="132" height="132" fill="'+bg+'"/>';
+      body += '<polygon points="76,10 40,72 62,72 52,122 96,58 72,58" fill="'+fg+'"/>';
+    } else if(pattern === 'wave'){
+      body += '<rect width="132" height="132" fill="'+bg+'"/>';
+      body += '<path d="M0,90 Q33,60 66,90 T132,90 V132 H0 Z" fill="'+fg+'" opacity="0.85"/>';
+      body += '<path d="M0,105 Q33,80 66,105 T132,105 V132 H0 Z" fill="'+fg+'" opacity="0.5"/>';
+    } else {
+      body += '<rect width="132" height="132" fill="'+bg+'"/>';
+      body += '<circle cx="66" cy="66" r="26" fill="'+fg+'" opacity="0.8"/>';
+    }
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="132" height="132" viewBox="0 0 132 132">'+body+'</svg>';
+    return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+  }
+
+  var albums = [
+    {title:"Desert Line", artist:"Marlow Reyes", year:2019, tracks:9, dur:187, bg:"#B8452F", fg:"#F2E6C9", pattern:"stripes"},
+    {title:"Skull & Cross", artist:"Danger Mode", year:2005, tracks:12, dur:154, bg:"#1E2B2E", fg:"#6FB4B8", pattern:"grid"},
+    {title:"Caution Tape", artist:"Wren & Iron", year:2024, tracks:10, dur:203, bg:"#E8B93A", fg:"#3A2C05", pattern:"none"},
+    {title:"High Altitude", artist:"The Longshore", year:2022, tracks:11, dur:229, bg:"#4E7A6F", fg:"#EAF2E4", pattern:"peak"},
+    {title:"Pale Moon", artist:"Absent Kites", year:2021, tracks:8, dur:175, bg:"#E9C9BD", fg:"#B8452F", pattern:"sun"},
+    {title:"Number Three", artist:"Callum Reyes", year:2023, tracks:13, dur:246, bg:"#B23B4E", fg:"#1B2233", pattern:"bolt"},
+    {title:"Afterglow", artist:"Marlowe Sun", year:2020, tracks:9, dur:198, bg:"#2B2A2E", fg:"#D8D3C4", pattern:"wave"}
+  ];
+
+  var shelf = document.getElementById('shelf');
+  var cratesGrid = document.getElementById('cratesGrid');
+  var capTitle = document.getElementById('capTitle');
+  var capMeta = document.getElementById('capMeta');
+  var capTracks = document.getElementById('capTracks');
+  var dockImg = document.getElementById('dockImg');
+  var dockTitle = document.getElementById('dockTitle');
+  var dockArtist = document.getElementById('dockArtist');
+  var playBtn = document.getElementById('playBtn');
+  var grooveFill = document.getElementById('grooveFill');
+  var grooveBar = document.getElementById('grooveBar');
+  var timeLabel = document.getElementById('timeLabel');
+
+  var current = 2;
+  var progress = 0;
+  var playing = false;
+  var timer = null;
+
+  function fmt(s){
+    s = Math.max(0, Math.round(s));
+    var m = Math.floor(s/60);
+    var r = s % 60;
+    return m + ':' + (r < 10 ? '0' : '') + r;
+  }
+
+  function renderShelf(){
+    shelf.innerHTML = '';
+    albums.forEach(function(a, i){
+      var btn = document.createElement('button');
+      btn.className = 'sleeve' + (i === current ? ' selected' : '');
+      btn.setAttribute('role','option');
+      btn.setAttribute('aria-selected', i === current ? 'true' : 'false');
+      btn.setAttribute('aria-label', a.title + ' de ' + a.artist);
+      var img = document.createElement('img');
+      img.className = 'art';
+      img.src = sleeveSVG(a.bg, a.fg, a.pattern, a.title, a.artist);
+      img.alt = '';
+      btn.appendChild(img);
+      btn.addEventListener('click', function(){ select(i); });
+      shelf.appendChild(btn);
+    });
+  }
+
+  function select(i){
+    current = i;
+    progress = 0;
+    renderShelf();
+    var a = albums[i];
+    capTitle.textContent = a.title;
+    capMeta.textContent = a.artist + ' — ' + a.year;
+    capTracks.textContent = a.tracks + ' pistas · ' + fmt(a.dur);
+    dockImg.src = sleeveSVG(a.bg, a.fg, a.pattern, a.title, a.artist);
+    dockTitle.textContent = a.title;
+    dockArtist.textContent = a.artist;
+    updateGroove();
+    var sel = shelf.children[i];
+    if(sel && sel.scrollIntoView){ sel.scrollIntoView({behavior:'smooth', inline:'center', block:'nearest'}); }
+  }
+
+  function updateGroove(){
+    var a = albums[current];
+    var pct = Math.min(100, (progress / a.dur) * 100);
+    grooveFill.style.width = pct + '%';
+    timeLabel.textContent = fmt(progress) + ' / ' + fmt(a.dur);
+  }
+
+  function tick(){
+    var a = albums[current];
+    progress += 1;
+    if(progress >= a.dur){
+      progress = 0;
+      setPlaying(false);
+    }
+    updateGroove();
+  }
+
+  function setPlaying(v){
+    playing = v;
+    playBtn.innerHTML = playing ? '&#10073;&#10073;' : '&#9658;';
+    playBtn.setAttribute('aria-label', playing ? 'Pausar' : 'Reproducir');
+    if(timer){ clearInterval(timer); timer = null; }
+    if(playing){ timer = setInterval(tick, 1000); }
+  }
+
+  playBtn.addEventListener('click', function(){ setPlaying(!playing); });
+
+  grooveBar.addEventListener('click', function(e){
+    var rect = grooveBar.getBoundingClientRect();
+    var ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+    progress = ratio * albums[current].dur;
+    updateGroove();
+  });
+
+  function renderCrates(){
+    var crates = [
+      {name:"Enfoque matutino", tracks:24, colors:["#4E7A6F","#E8B93A","#B23B4E"]},
+      {name:"Manejo nocturno", tracks:31, colors:["#1E2B2E","#6FB4B8","#2B2A2E"]},
+      {name:"Domingo en casa", tracks:18, colors:["#E9C9BD","#B8452F","#D8D3C4"]},
+      {name:"Crate profundo", tracks:47, colors:["#3A2C05","#E8B93A","#4E7A6F"]}
+    ];
+    cratesGrid.innerHTML = '';
+    crates.forEach(function(c){
+      var card = document.createElement('div');
+      card.className = 'crate-card';
+      var stack = document.createElement('div');
+      stack.className = 'crate-stack';
+      c.colors.forEach(function(col){
+        var sq = document.createElement('span');
+        sq.style.background = col;
+        stack.appendChild(sq);
+      });
+      var h3 = document.createElement('h3');
+      h3.textContent = c.name;
+      var p = document.createElement('p');
+      p.textContent = c.tracks + ' pistas';
+      card.appendChild(stack);
+      card.appendChild(h3);
+      card.appendChild(p);
+      cratesGrid.appendChild(card);
+    });
+  }
+
+  var sideToggle = document.getElementById('sideToggle');
+  sideToggle.addEventListener('click', function(){
+    var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    var next = isDark ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    sideToggle.setAttribute('aria-pressed', next === 'dark' ? 'true' : 'false');
+    sideToggle.setAttribute('data-label', next === 'dark' ? 'Side B' : 'Side A');
+    sideToggle.setAttribute('aria-label', 'Cambiar a ' + (next === 'dark' ? 'Side A (modo claro)' : 'Side B (modo oscuro)'));
+    renderShelf();
+    var a = albums[current];
+    dockImg.src = sleeveSVG(a.bg, a.fg, a.pattern, a.title, a.artist);
+  });
+
+  function updateClock(){
+    var now = new Date();
+    var hh = String(now.getHours()).padStart(2,'0');
+    var mm = String(now.getMinutes()).padStart(2,'0');
+    document.getElementById('clock').textContent = hh + ':' + mm;
+    var dateStr = now.toLocaleDateString('es-ES', {weekday:'long', day:'numeric', month:'long'});
+    document.getElementById('dateline').textContent = dateStr.charAt(0).toUpperCase() + dateStr.slice(1);
+  }
+  updateClock();
+  setInterval(updateClock, 15000);
+
+  renderShelf();
+  renderCrates();
+  select(current);
+
+})();
+</script>
+
+</body>
+</html>
